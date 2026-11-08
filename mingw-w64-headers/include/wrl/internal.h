@@ -7,6 +7,15 @@
 #ifndef _WRL_INTERNAL_H_
 #define _WRL_INTERNAL_H_
 
+#ifndef __WRL_ASSERT__
+#include <crtdbg.h>
+#define __WRL_ASSERT__(cond) _ASSERTE(cond)
+#endif
+
+#ifndef __WRL_IMPLEMENTS_FTM_BASE__
+#define __WRL_IMPLEMENTS_FTM_BASE__(flags) (((flags) & ::Microsoft::WRL::InhibitFtmBase) == 0)
+#endif
+
 #include <windows.h>
 
 namespace Microsoft {
