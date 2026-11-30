@@ -178,3 +178,11 @@ void (__cdecl *const __mingw_register_thread_local_exe_atexit_callback_ptr)(void
 extern const uintptr_t __mingw_register_thread_local_exe_atexit_callback_provider __attribute__((alias("__mingw_register_thread_local_exe_atexit_callback_ptr")));
 
 const char __mingw_module_is_dll = 1;
+
+/*
+ * Windows 8.1 and later refuse to load images whose subsystem version is 6.3
+ * or higher unless they contain a load config with a usable GS security cookie
+ * or with IMAGE_GUARD_SECURITY_COOKIE_UNUSED set in GuardFlags.
+ */
+extern const unsigned char _load_config_used[];
+static __attribute__((used)) const void* const __load_config_used_ref = &_load_config_used;
