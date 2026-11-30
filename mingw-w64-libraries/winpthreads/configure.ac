@@ -218,31 +218,15 @@ dnl     default
 AS_CASE(
   [$with_winnt],
     [win10],
-      [AS_IF(
-        # FIXME: mingw-w64 tools produce broken binaries when subsystem
-        # version is set to 6.3 or higher.
-        [test $msvc = yes],
-          [subsystem_major=10]
-          [subsystem_minor=0],
-dnl     else
-          [subsystem_major=6]
-          [subsystem_minor=2]
-      )]
+      [subsystem_major=10]
+      [subsystem_minor=0]
       [winpthreads_winnt=WINPTHREADS_WINNT_WIN10],
     [win8.1],
       [AS_CASE(
         [$winpthreads_host],
           [x86 | x64 | arm32],
-            # FIXME: mingw-w64 tools produce broken binaries when subsystem
-            # version is set to 6.3 or higher.
-            [AS_IF(
-              [test $msvc = yes],
-                [subsystem_major=6]
-                [subsystem_minor=3],
-dnl           else
-                [subsystem_major=6]
-                [subsystem_minor=2]
-            )]
+            [subsystem_major=6]
+            [subsystem_minor=3]
             [winpthreads_winnt=WINPTHREADS_WINNT_WIN8_1],
 dnl     default
             [AC_MSG_ERROR([Windows 8.1 does not support running '$host_cpu' binaries])]
@@ -415,6 +399,14 @@ AS_IF(
     [winpthreads_subsystem="-Xlinker -WX -Xlinker -SUBSYSTEM:CONSOLE,$subsystem_major.$subsystem_minor"],
 dnl else
     [winpthreads_subsystem="-Wl,--subsystem,console:$subsystem_major.$subsystem_minor"]
+    [AS_CASE(
+      [$with_winnt],
+        [win8.1 | win10],
+          [AS_IF([test $winpthreads_host = x86],
+            [winpthreads_subsystem="$winpthreads_subsystem -Wl,--require-defined=__load_config_used"],
+            [winpthreads_subsystem="$winpthreads_subsystem -Wl,--require-defined=_load_config_used"]
+          )]
+    )]
 )
 
 AS_IF(
