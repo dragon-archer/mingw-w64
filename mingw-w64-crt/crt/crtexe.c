@@ -277,3 +277,11 @@ int __cdecl atexit (_PVFV func)
 }
 
 const char __mingw_module_is_dll = 0;
+
+/*
+ * Windows 8.1 and later refuse to load images whose subsystem version is 6.3
+ * or higher unless they contain a load config with a usable GS security cookie
+ * or with IMAGE_GUARD_SECURITY_COOKIE_UNUSED set in GuardFlags.
+ */
+extern const unsigned char _load_config_used[];
+static __attribute__((used)) const void* const __load_config_used_ref = &_load_config_used;

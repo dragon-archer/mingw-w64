@@ -11,6 +11,10 @@ Control Flow Guard (CFGuard) and ARM64EC.
 
 Many of the symbols referenced here are supplied by the linker. This file has
 been constructed with LLVM/LLD in mind.
+
+FIXME: Turn this into a C source, which is easier to maintain.
+Blocker: Truncate &__guard_flags to 32-bit isn't allowed as constant
+initializer by GCC/Clang.
 */
 
 #if defined(__x86_64__) || defined(__aarch64__)
@@ -47,7 +51,6 @@ Ref: https://docs.microsoft.com/en-us/windows/win32/secbp/pe-metadata
 /*
 These features are specific to MSVC as far as I am aware.
 */
-#  define HAS_GS_SECURITY_COOKIE
 #  if defined(__i386__)
 #    define HAS_SAFE_SE_HANDLER
 #  endif
@@ -70,16 +73,13 @@ SYM(_load_config_used):
 	PTR	0 /* LockPrefixTable */
 	PTR	0 /* MaximumAllocationSize */
 	PTR	0 /* VirtualMemoryThreshold */
+	/* Note: 64-bit order here, in 32-bit the following two fields are swapped. */
 	PTR	0 /* ProcessAffinityMask */
 	.long	0 /* ProcessHeapFlags */
 	.short	0 /* CSDVersion */
 	.short	0 /* DependentLoadFlags */
 	PTR	0 /* EditList */
-#if defined(HAS_GS_SECURITY_COOKIE)
-	PTR	SYM(__security_cookie) /* SecurityCookie */
-#else
-	PTR	0 /* SecurityCookie */
-#endif
+	PTR	0 /* SYM(__security_cookie) */ /* SecurityCookie */
 #if defined(HAS_SAFE_SE_HANDLER)
 	PTR	SYM(__safe_se_handler_table) /* SEHandlerTable */
 	PTR	SYM(__safe_se_handler_count) /* SEHandlerCount */
@@ -95,7 +95,12 @@ SYM(_load_config_used):
 #endif
 	PTR	CFGSYM(__guard_fids_table) /* GuardCFFunctionTable */
 	PTR	CFGSYM(__guard_fids_count) /* GuardCFFunctionCount */
-	.long	CFGSYM(__guard_flags) /* GuardFlags */
+	/* Note: PTR truncated to .long here.
+	 *
+	 * 0x800 is IMAGE_GUARD_SECURITY_COOKIE_UNUSED, as we don't really use
+	 * security cookies (we use __stack_chk_guard).
+	 */
+	.long	CFGSYM(__guard_flags) + 0x800 /* GuardFlags */
 	.short	0 /* CodeIntegrity_Flags */
 	.short	0 /* CodeIntegrity_Catalog */
 	.long	0 /* CodeIntegrity_CatalogOffset */
@@ -130,5 +135,6 @@ SYM(_load_config_used):
 	PTR	0 /* GuardXFGDispatchFunctionPointer */
 	PTR	0 /* GuardXFGTableDispatchFunctionPointer */
 	PTR	0 /* CastGuardOsDeterminedFailureMode */
+	PTR	0 /* GuardMemcpyFunctionPointer */
 
 SYM(_load_config_used__end):
