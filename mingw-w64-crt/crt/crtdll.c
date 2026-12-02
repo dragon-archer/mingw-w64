@@ -51,12 +51,12 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 	__w64_mingwthr_callback_ptr(hDllHandle, dwReason, lpreserved);
       if (__mingw_dll_atexit_table_func_ptr != NULL
 	  && __mingw_dll_atexit_table_func_ptr(0 /*init*/) != 0)
-	goto i__leave;
+	goto cleanup_mingwthr;
       if (__mingw_cxa_tls_callback_ptr != NULL
 	  && !__mingw_cxa_tls_callback_ptr(hDllHandle, dwReason, lpreserved))
-	goto i__leave;
+	goto cleanup_mingwthr;
       if (_initterm_e(__xi_a, __xi_z) != 0)
-	goto i__leave;
+	goto cleanup_cxa_tls;
       _initterm(__xc_a, __xc_z);
       __mingw_dll_do_global_ctors();
       if (__dyn_tls_init_callback != NULL)
@@ -87,9 +87,12 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
     }
   return TRUE;
 
-i__leave:
+cleanup_cxa_tls:
   if (__mingw_cxa_tls_callback_ptr != NULL)
     __mingw_cxa_tls_callback_ptr(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+cleanup_mingwthr:
+  if (__w64_mingwthr_callback_ptr != NULL)
+    __w64_mingwthr_callback_ptr(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
   return FALSE;
 }
 
