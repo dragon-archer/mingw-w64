@@ -48,6 +48,10 @@ libnoatexit.dll: libnoatexit.o
 	$(LINK) -shared -o $@ $^
 t_noatexit_dll.exe: libnoatexit.dll
 
+libcrtinitfail.dll: libcrtinitfail.o
+	$(LINK) -shared -Wl,--entry,_test_entry -o $@ $^
+t_dll_crt_init_failure.exe: libcrtinitfail.dll
+
 # Used by t_dll_crt_reattach
 libcrtreattach.dll: libcrtreattach.o
 	$(LINK) -shared -o $@ $^
@@ -109,6 +113,7 @@ testcase_progs = \
   t_cpp_dtor_atexit_order \
   t_crtxp_callback_order \
   t_ctype \
+  t_dll_crt_init_failure \
   t_dll_crt_reattach \
   t_excpt_gcc_cpp \
   t_excpt_int_divzero \
@@ -346,6 +351,7 @@ EXTRA_DIST = \
   t_swprintf_tmpl.h
 
 CLEANFILES = \
+  libcrtinitfail.dll \
   libcrtreattach.dll \
   libcrtxp.dll \
   libglbctors.dll \
