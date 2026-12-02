@@ -43,77 +43,54 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 {
   if (dwReason == DLL_PROCESS_ATTACH)
     {
-      int ret = 0;
-
       if (__crt_initialized)
 	return FALSE;
-      else
-	{
-	  _pei386_runtime_relocator ();
-	  if (__w64_mingwthr_callback_ptr != NULL)
-	    __w64_mingwthr_callback_ptr (hDllHandle, dwReason, lpreserved);
-	  if (__mingw_dll_atexit_table_func_ptr != NULL)
-	    {
-	      ret = __mingw_dll_atexit_table_func_ptr (0 /*init*/);
-	      if (ret != 0)
-		goto i__leave;
-	    }
-	  if (__mingw_cxa_tls_callback_ptr != NULL)
-	    {
-	      if (! __mingw_cxa_tls_callback_ptr (hDllHandle, dwReason, lpreserved))
-		{
-		  ret = 1;
-		  goto i__leave;
-		}
-	    }
-	  ret = _initterm_e (__xi_a, __xi_z);
-	  if (ret != 0)
-	    goto i__leave;
-	  _initterm (__xc_a, __xc_z);
-	  __mingw_dll_do_global_ctors ();
-	}
-i__leave:
-      if (ret != 0)
-	{
-	  if (__mingw_cxa_tls_callback_ptr != NULL)
-	    __mingw_cxa_tls_callback_ptr (hDllHandle, DLL_PROCESS_DETACH, lpreserved);
-	  return FALSE;
-	}
+
+      _pei386_runtime_relocator();
+      if (__w64_mingwthr_callback_ptr != NULL)
+	__w64_mingwthr_callback_ptr(hDllHandle, dwReason, lpreserved);
+      if (__mingw_dll_atexit_table_func_ptr != NULL
+	  && __mingw_dll_atexit_table_func_ptr(0 /*init*/) != 0)
+	goto i__leave;
+      if (__mingw_cxa_tls_callback_ptr != NULL
+	  && !__mingw_cxa_tls_callback_ptr(hDllHandle, dwReason, lpreserved))
+	goto i__leave;
+      if (_initterm_e(__xi_a, __xi_z) != 0)
+	goto i__leave;
+      _initterm(__xc_a, __xc_z);
+      __mingw_dll_do_global_ctors();
       if (__dyn_tls_init_callback != NULL)
-	{
-	  __dyn_tls_init_callback (hDllHandle, DLL_THREAD_ATTACH, lpreserved);
-	}
+	__dyn_tls_init_callback (hDllHandle, DLL_THREAD_ATTACH, lpreserved);
       __crt_initialized = 1;
     }
   else if (dwReason == DLL_PROCESS_DETACH)
     {
       if (!__crt_initialized)
-	{
-	  return FALSE;
-	}
-      else
-	{
-	  __crt_initialized = 0;
-	  if (__w64_mingwthr_callback_ptr != NULL)
-	    __w64_mingwthr_callback_ptr (hDllHandle, dwReason, lpreserved);
-	  if (__mingw_cxa_tls_callback_ptr != NULL)
-	    __mingw_cxa_tls_callback_ptr (hDllHandle, dwReason, lpreserved);
-	  if (__mingw_dll_atexit_table_func_ptr != NULL)
-	    __mingw_dll_atexit_table_func_ptr (1 /*execute*/);
-	  __mingw_dll_do_global_dtors ();
-	}
+	return FALSE;
+
+      __crt_initialized = 0;
+      if (__w64_mingwthr_callback_ptr != NULL)
+	__w64_mingwthr_callback_ptr(hDllHandle, dwReason, lpreserved);
+      if (__mingw_cxa_tls_callback_ptr != NULL)
+	__mingw_cxa_tls_callback_ptr(hDllHandle, dwReason, lpreserved);
+      if (__mingw_dll_atexit_table_func_ptr != NULL)
+	__mingw_dll_atexit_table_func_ptr(1 /*execute*/);
+      __mingw_dll_do_global_dtors();
     }
   else if (dwReason == DLL_THREAD_DETACH)
     {
       if (__w64_mingwthr_callback_ptr != NULL)
-	 __w64_mingwthr_callback_ptr (hDllHandle, dwReason, lpreserved);
-      if (__mingw_cxa_tls_callback_ptr != NULL)
-	{
-	  if (! __mingw_cxa_tls_callback_ptr (hDllHandle, dwReason, lpreserved))
-	    return FALSE;
-	}
+	__w64_mingwthr_callback_ptr(hDllHandle, dwReason, lpreserved);
+      if (__mingw_cxa_tls_callback_ptr != NULL
+	  && !__mingw_cxa_tls_callback_ptr(hDllHandle, dwReason, lpreserved))
+	return FALSE;
     }
   return TRUE;
+
+i__leave:
+  if (__mingw_cxa_tls_callback_ptr != NULL)
+    __mingw_cxa_tls_callback_ptr(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+  return FALSE;
 }
 
 WINBOOL WINAPI DllMainCRTStartup (HANDLE, DWORD, LPVOID);
@@ -134,19 +111,19 @@ DllMainCRTStartup (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 
   if (dwReason == DLL_PROCESS_ATTACH || dwReason == DLL_THREAD_ATTACH)
     {
-        retcode = _CRT_INIT (hDllHandle, dwReason, lpreserved);
-        if (!retcode)
-          return retcode;
+      retcode = _CRT_INIT(hDllHandle, dwReason, lpreserved);
+      if (!retcode)
+	return retcode;
     }
-  retcode = DllMain(hDllHandle,dwReason,lpreserved);
-  if (dwReason == DLL_PROCESS_ATTACH && ! retcode)
+  retcode = DllMain(hDllHandle, dwReason, lpreserved);
+  if (dwReason == DLL_PROCESS_ATTACH && !retcode)
     {
-	DllMain (hDllHandle, DLL_PROCESS_DETACH, lpreserved);
-	_CRT_INIT (hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+      DllMain(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+      _CRT_INIT(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
     }
   if (dwReason == DLL_PROCESS_DETACH || dwReason == DLL_THREAD_DETACH)
     {
-	retcode = _CRT_INIT (hDllHandle, dwReason, lpreserved);
+      retcode = _CRT_INIT(hDllHandle, dwReason, lpreserved);
     }
   return retcode;
 }
