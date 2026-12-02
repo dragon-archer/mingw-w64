@@ -39,34 +39,18 @@ const int __mingw_cxa_tls_callback_caller_provider = 1; /* crtdll.c calls __ming
 
 int (__cdecl *const __mingw_dll_atexit_table_func_ptr)(int) __attribute__((common)); /* tentative */
 
-static int __proc_attached = 0;
-
-static volatile enum {
-  __uninitialized = 0, __initializing, __initialized
-} __native_startup_state = __uninitialized;
+static int __crt_initialized = 0;
 
 WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 {
-  if (dwReason == DLL_PROCESS_DETACH)
-    {
-      if (__proc_attached > 0)
-	__proc_attached--;
-      else
-	return FALSE;
-    }
   if (dwReason == DLL_PROCESS_ATTACH)
     {
       int ret = 0;
 
-      if (__native_startup_state != __uninitialized)
-	{
-	  ret = 1;
-	  goto i__leave;
-	}
+      if (__crt_initialized)
+	return FALSE;
       else
 	{
-	  __native_startup_state = __initializing;
-
 	  _pei386_runtime_relocator ();
 	  if (__w64_mingwthr_callback_ptr != NULL)
 	    __w64_mingwthr_callback_ptr (hDllHandle, dwReason, lpreserved);
@@ -89,8 +73,6 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 	    goto i__leave;
 	  _initterm (__xc_a, __xc_z);
 	  __mingw_dll_do_global_ctors ();
-
-	  __native_startup_state = __initialized;
 	}
 i__leave:
       if (ret != 0)
@@ -103,16 +85,17 @@ i__leave:
 	{
 	  __dyn_tls_init_callback (hDllHandle, DLL_THREAD_ATTACH, lpreserved);
 	}
-      __proc_attached++;
+      __crt_initialized = 1;
     }
   else if (dwReason == DLL_PROCESS_DETACH)
     {
-      if (__native_startup_state != __initialized)
+      if (!__crt_initialized)
 	{
 	  return FALSE;
 	}
       else
 	{
+	  __crt_initialized = 0;
 	  if (__w64_mingwthr_callback_ptr != NULL)
 	    __w64_mingwthr_callback_ptr (hDllHandle, dwReason, lpreserved);
 	  if (__mingw_cxa_tls_callback_ptr != NULL)
@@ -121,8 +104,6 @@ i__leave:
 	    __mingw_dll_atexit_table_func_ptr (1 /*execute*/);
 	  __mingw_dll_do_global_dtors ();
 	  _initterm (__xp_a, __xp_z);
-
-	  __native_startup_state = __uninitialized;
 	}
     }
   else if (dwReason == DLL_THREAD_DETACH)
@@ -151,7 +132,7 @@ DllMainCRTStartup (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 {
   WINBOOL retcode = TRUE;
 
-  if (dwReason == DLL_PROCESS_DETACH && __proc_attached <= 0)
+  if (dwReason == DLL_PROCESS_DETACH && !__crt_initialized)
     return FALSE;
 
   if (dwReason == DLL_PROCESS_ATTACH || dwReason == DLL_THREAD_ATTACH)
