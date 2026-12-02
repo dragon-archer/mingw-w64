@@ -43,6 +43,11 @@ libnoatexit.dll: libnoatexit.o
 	$(LINK) -shared -o $@ $^
 t_noatexit_dll.exe: libnoatexit.dll
 
+# Used by t_dll_crt_reattach
+libcrtreattach.dll: libcrtreattach.o
+	$(LINK) -shared -o $@ $^
+t_dll_crt_reattach.exe: libcrtreattach.dll
+
 # Used by t_global_ctors
 libglbctors.dll: libglbctors.o
 	$(LINK) -shared -static -o $@ $^ @TARGET_LIBGCC_FILE_NAME@
@@ -98,6 +103,7 @@ testcase_progs = \
   t_char16_t \
   t_cpp_dtor_atexit_order \
   t_ctype \
+  t_dll_crt_reattach \
   t_excpt_gcc_cpp \
   t_excpt_int_divzero \
   t_excpt_int_divzero_thrd \
@@ -334,6 +340,7 @@ EXTRA_DIST = \
   t_swprintf_tmpl.h
 
 CLEANFILES = \
+  libcrtreattach.dll \
   libglbctors.dll \
   libnoatexit.dll \
   libnontls.dll \
