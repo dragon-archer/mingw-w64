@@ -9,7 +9,7 @@
 
 #include <cstddef>
 #include <unknwn.h>
-/* #include <weakreference.h> */
+#include <weakreference.h>
 #include <roapi.h>
 
 /* #include <wrl/def.h> */
@@ -17,6 +17,11 @@
 
 namespace Microsoft {
     namespace WRL {
+        class WeakRef;
+
+        template<typename T>
+        HRESULT AsWeak(T* p, WeakRef* pWeak) throw();
+
         namespace Details {
             template <typename T> class ComPtrRefBase {
             protected:
@@ -242,11 +247,13 @@ namespace Microsoft {
                 return ptr_->QueryInterface(riid, reinterpret_cast<void**>(p->ReleaseAndGetAddressOf()));
             }
 
-            /*
-            HRESULT AsWeak(WeakRef *pWeakRef) const throw() {
+            HRESULT AsWeak(WeakRef* pWeakRef) const throw()
+            {
                 return ::Microsoft::WRL::AsWeak(ptr_, pWeakRef);
             }
-            */
+
+            HRESULT AsWeak(Details::ComPtrRef<WeakRef> pWeakRef) const throw();
+
         protected:
             InterfaceType *ptr_;
 
@@ -263,6 +270,103 @@ namespace Microsoft {
                 return tmp->Release();
             }
         };
+
+        class WeakRef : public ComPtr<IWeakReference> {
+        protected:
+            HRESULT InternalResolve(REFIID riid, IInspectable** inspectable) const throw()
+            {
+                *inspectable = nullptr;
+                return ptr_ ? ptr_->Resolve(riid, inspectable) : S_OK;
+            }
+
+            public:
+            Details::ComPtrRef<WeakRef> operator&() throw()
+            {
+                return Details::ComPtrRef<WeakRef>(this);
+            }
+
+            const Details::ComPtrRef<const WeakRef> operator&() const throw()
+            {
+                return Details::ComPtrRef<const WeakRef>(this);
+            }
+
+            WeakRef() throw() : ComPtr(nullptr) {}
+            WeakRef(decltype(nullptr)) throw() : ComPtr(nullptr) {}
+            WeakRef(IWeakReference* ptr) throw() : ComPtr(ptr) {}
+            WeakRef(const ComPtr<IWeakReference>& ptr) throw() : ComPtr(ptr) {}
+            WeakRef(const WeakRef& ptr) throw() : ComPtr(ptr) {}
+            WeakRef(WeakRef&& ptr) throw() : ComPtr(static_cast<ComPtr&&>(ptr)) {}
+
+            template <typename U>
+            HRESULT As(Details::ComPtrRef<ComPtr<U>> ptr) const throw()
+            {
+                return CopyTo<U>(ptr.ReleaseAndGetAddressOf());
+            }
+
+            template <typename U>
+            HRESULT As(ComPtr<U>* ptr) const throw()
+            {
+                return CopyTo<U>(ptr->ReleaseAndGetAddressOf());
+            }
+
+            HRESULT AsIID(REFIID riid, ComPtr<IInspectable>* ptr) const throw()
+            {
+                __WRL_ASSERT__(!InlineIsEqualGUID(riid, __uuidof(IWeakReference)));
+                return InternalResolve(riid, ptr->ReleaseAndGetAddressOf());
+            }
+
+            HRESULT CopyTo(REFIID riid, IInspectable** ptr) const throw()
+            {
+                __WRL_ASSERT__(!InlineIsEqualGUID(riid, __uuidof(IWeakReference)));
+                return InternalResolve(riid, ptr);
+            }
+
+            template <typename U>
+            HRESULT CopyTo(U** ptr) const throw()
+            {
+                static_assert(__is_base_of(IInspectable, U), "WeakRef::CopyTo requires an IInspectable interface");
+                return InternalResolve(__uuidof(U), reinterpret_cast<IInspectable**>(ptr));
+            }
+
+            HRESULT CopyTo(IWeakReference** ptr) const throw()
+            {
+                return ComPtr<IWeakReference>::CopyTo(ptr);
+            }
+
+            WeakRef& operator=(const WeakRef& other) throw()
+            {
+                ComPtr::operator=(static_cast<const ComPtr&>(other));
+                return *this;
+            }
+
+            WeakRef& operator=(WeakRef&& other) throw()
+            {
+                ComPtr::operator=(static_cast<ComPtr&&>(other));
+                return *this;
+            }
+        };
+
+        template <typename T>
+        HRESULT ComPtr<T>::AsWeak(Details::ComPtrRef<WeakRef> pWeakRef) const throw()
+        {
+            return ::Microsoft::WRL::AsWeak(ptr_, static_cast<WeakRef*>(pWeakRef));
+        }
+
+        template <typename T>
+        HRESULT AsWeak(T* p, WeakRef* pWeak) throw()
+        {
+            static_assert(!__is_same(T, IWeakReference), "Cannot get a weak reference to an IWeakReference");
+            ComPtr<IWeakReferenceSource> refSource;
+            HRESULT hr = p->QueryInterface(__uuidof(IWeakReferenceSource),
+                                           reinterpret_cast<void**>(refSource.GetAddressOf()));
+            if (FAILED(hr))
+                return hr;
+            ComPtr<IWeakReference> weakref;
+            hr = refSource->GetWeakReference(weakref.GetAddressOf());
+            if (SUCCEEDED(hr))
+                *pWeak = WeakRef(weakref);
+            return SUCCEEDED(hr) ? S_OK : hr;
+        }
 
         template <class T, class U>
         bool operator==(const ComPtr<T> &a, const ComPtr<U> &b) throw()
