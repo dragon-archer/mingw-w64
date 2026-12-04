@@ -4,16 +4,13 @@
  * No warranty is given; refer to the file DISCLAIMER.PD within this package.
  */
 
+#include <process.h>
+#include <sect_attribs.h>
 #define _CRT_RAND_S
 #include <stdlib.h>
 #include <stdint.h>
 
 uintptr_t __stack_chk_guard = 0;
-
-#if defined(__GNUC__) && __GNUC__ >= 9 && !defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wprio-ctor-dtor"
-#endif
 
 #if defined __SSP__ || defined __SSP_STRONG__ || defined __SSP_ALL__
 // This function requires `no_stack_protector` because it changes the
@@ -26,7 +23,6 @@ __attribute__((__no_stack_protector__))
          -fstack-protector* options from CFLAGS.
 # endif
 #endif
-__attribute__((constructor(0)))
 static void __cdecl init(void)
 {
   unsigned int ui;
@@ -56,6 +52,4 @@ static void __cdecl init(void)
 #endif
 }
 
-#if defined(__GNUC__) && __GNUC__ >= 9 && !defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
+_CRTALLOC(".CRT$XCS") static const _PVFV __xc_s = init;
