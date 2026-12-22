@@ -8,7 +8,16 @@
 #include <stdlib.h>
 #include <stdint.h>
 
-uintptr_t __stack_chk_guard = 0;
+#ifdef _WIN64
+#  define DEFAULT_SECURITY_COOKIE 0x00002b992ddfa232ULL
+#else
+#  define DEFAULT_SECURITY_COOKIE 0xbb40e64eUL
+#endif
+
+uintptr_t __stack_chk_guard = DEFAULT_SECURITY_COOKIE;
+
+extern const struct __mingw_load_config _load_config_used;
+static __attribute__((used)) const struct __mingw_load_config *const __load_config_used_ref = &_load_config_used;
 
 #if defined(__GNUC__) && __GNUC__ >= 9 && !defined(__clang__)
 #pragma GCC diagnostic push
@@ -30,7 +39,7 @@ __attribute__((constructor(0)))
 static void __cdecl init(void)
 {
   unsigned int ui;
-  if (__stack_chk_guard != 0)
+  if (__stack_chk_guard != DEFAULT_SECURITY_COOKIE && __stack_chk_guard != 0)
     return;
 
   // Call rand_s from the CRT; this uses a high quality random source
