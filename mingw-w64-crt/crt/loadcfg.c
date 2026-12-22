@@ -18,19 +18,7 @@
 #include <sect_attribs.h>
 #include <windows.h>
 
-#ifdef _WIN64
-#  define DEFAULT_SECURITY_COOKIE 0x00002b992ddfa232ULL
-#else
-#  define DEFAULT_SECURITY_COOKIE 0xbb40e64eUL
-#endif
-
-/*
- * The GS security cookie. The loader requires it to be writable, pointer-aligned
- * and to hold the default value, which it replaces with a random one.
- * Windows 8.1 and later refuse to load images whose subsystem version is 6.3 or
- * higher unless they contain a load config with a usable GS security cookie.
- */
-static uintptr_t __security_cookie = DEFAULT_SECURITY_COOKIE;
+extern uintptr_t __stack_chk_guard;
 
 #ifdef HAS_CFGUARD
 extern void* __guard_check_icall_fptr;
@@ -83,7 +71,7 @@ extern ULONG_PTR __chpe_metadata;
 #  define CHPE_POINTER 0
 #endif
 
-typedef struct {
+typedef struct __mingw_load_config {
   DWORD Size;
   DWORD TimeDateStamp;
   WORD MajorVersion;
@@ -165,7 +153,7 @@ _CRT_DONT_GC _CRT_ALIGN(sizeof(void*))
 const __IMAGE_LOAD_CONFIG_DIRECTORY _load_config_used = {
   .Size = sizeof(__IMAGE_LOAD_CONFIG_DIRECTORY),
   /* ... (unused zero fields omitted) */
-  .SecurityCookie = (ULONG_PTR)&__security_cookie,
+  .SecurityCookie = (ULONG_PTR)&__stack_chk_guard,
   .SEHandlerTable = SEHANDLER_TABLE,
   .SEHandlerCount = SEHANDLER_COUNT,
   .GuardCFCheckFunctionPointer = CFGUARD_POINTER(__guard_check_icall_fptr),
