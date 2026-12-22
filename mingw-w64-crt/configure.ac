@@ -271,6 +271,24 @@ AC_MSG_RESULT([$with_default_msvcrt])
 AS_VAR_SET([MSVCRT_LIB],[lib${with_default_msvcrt}.a])
 AC_SUBST([MSVCRT_LIB])
 
+AC_MSG_CHECKING([for the minimum Windows NT version])
+AC_ARG_WITH([winnt],
+  [AS_HELP_STRING([--with-winnt=VERSION],
+    [Minimum Windows NT version to support. win8.1 and win10 rely on the loader
+     to initialize the stack guard])],
+  [],
+  [AS_CASE([$host_cpu],
+    [aarch64* | arm64*], [with_winnt=win10],
+    [armv7*], [with_winnt=win8],
+    [x86_64], [with_winnt=winxp],
+    [with_winnt=nt3.1])])
+AS_CASE([$with_winnt],
+  [win8.1 | win10],
+    [AC_DEFINE([HAVE_LOADER_STACK_GUARD], [1], [Define if the Windows loader initializes the stack guard.])],
+  [win8 | win7 | winvista | winxp | win2000 | nt4.0 | nt3.51 | nt3.5 | nt3.1], [:],
+  [AC_MSG_ERROR([Invalid value '$with_winnt' passed to --with-winnt])])
+AC_MSG_RESULT([$with_winnt])
+
 AC_MSG_CHECKING([whether to include support for Control Flow Guard])
 AC_ARG_ENABLE([cfguard],
   [AS_HELP_STRING([--enable-cfguard],
@@ -487,6 +505,7 @@ AC_MSG_NOTICE([  Win64 runtime........: $enable_lib64])
 AC_MSG_NOTICE([  C Warning Flags......: $ADD_C_ONLY_WARNING_FLAGS])
 AC_MSG_NOTICE([  Common Warning Flags.: $ADD_C_CXX_WARNING_FLAGS])
 AC_MSG_NOTICE([  Default msvcrt.......: $with_default_msvcrt])
+AC_MSG_NOTICE([  Minimum Windows NT...: $with_winnt])
 AC_MSG_NOTICE([  Control Flow Guard...: $enable_cfguard])
 AC_MSG_NOTICE([])
 AC_MSG_NOTICE([  DFP printf...........: $enable_dfp])

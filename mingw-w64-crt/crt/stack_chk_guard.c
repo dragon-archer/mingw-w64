@@ -4,6 +4,10 @@
  * No warranty is given; refer to the file DISCLAIMER.PD within this package.
  */
 
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#endif
+
 #define _CRT_RAND_S
 #include <stdlib.h>
 #include <stdint.h>
@@ -19,6 +23,7 @@ uintptr_t __stack_chk_guard = DEFAULT_SECURITY_COOKIE;
 extern const struct __mingw_load_config _load_config_used;
 static __attribute__((used)) const struct __mingw_load_config *const __load_config_used_ref = &_load_config_used;
 
+#ifndef HAVE_LOADER_STACK_GUARD
 #if defined(__GNUC__) && __GNUC__ >= 9 && !defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wprio-ctor-dtor"
@@ -67,4 +72,5 @@ static void __cdecl init(void)
 
 #if defined(__GNUC__) && __GNUC__ >= 9 && !defined(__clang__)
 #pragma GCC diagnostic pop
+#endif
 #endif
