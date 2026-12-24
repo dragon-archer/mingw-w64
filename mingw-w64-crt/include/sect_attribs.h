@@ -4,6 +4,8 @@
  * No warranty is given; refer to the file DISCLAIMER.PD within this package.
  */
 
+#include <_mingw.h>
+
 #if defined(_MSC_VER)
 
 /* Reference list of existing section for msvcrt.  */
@@ -63,3 +65,14 @@
 #else
 #error Your compiler is not supported.
 #endif
+
+/*
+ * Some symbols have special meaning and should never be garbage-collected.
+ * Unfortunately, old linkers (namely GNU ld before Binutils 2.48) do not retain
+ * them, so we place them in a section with KEEP attribute as a workaround.
+ * This was initially used for _tls_used, so we choose .CRT$XLZZ, though other
+ * .CRT$X?Z* sections could be used as well.
+ * Object sizes must be multiples of sizeof(void*) to keep ___crt_xp_start__
+ * pointer-aligned immediately after the .CRT$XL* sections.
+ */
+#define _CRT_DONT_GC _CRTALLOC(".CRT$XLZZ") _CRT_ALIGN(sizeof(void*))
