@@ -212,6 +212,18 @@
 #  endif
 #endif
 
+#ifdef __has_builtin
+#  define __MINGW_HAS_BUILTIN(x) __has_builtin(x)
+#else
+#  define __MINGW_HAS_BUILTIN(x) 0
+#endif
+
+#ifdef __has_attribute
+#  define __MINGW_HAS_ATTRIBUTE(x) __has_attribute(x)
+#else
+#  define __MINGW_HAS_ATTRIBUTE(x) 0
+#endif
+
 #if __GNUC__
 #  define __MINGW_GCC_VERSION	(__GNUC__ * 10000 + \
       __GNUC_MINOR__	* 100	+ \
@@ -324,10 +336,10 @@
 
 #define __MINGW_SELECTANY  __attribute__((__selectany__))
 
-#ifdef __has_builtin
-#  define __MINGW_HAS_BUILTIN(x) __has_builtin(x)
+#if __MINGW_HAS_ATTRIBUTE(__musttail__)
+#define __MINGW_MUSTTAIL __attribute__((__musttail__))
 #else
-#  define __MINGW_HAS_BUILTIN(x) 0
+#define __MINGW_MUSTTAIL
 #endif
 
 #if defined(__MINGW32__) && _FORTIFY_SOURCE > 0 && __OPTIMIZE__ > 0 \
