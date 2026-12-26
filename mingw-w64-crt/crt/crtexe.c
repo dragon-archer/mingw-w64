@@ -162,132 +162,132 @@ __attribute__((force_align_arg_pointer))
 __declspec(noinline) int
 __tmainCRTStartup (void)
 {
-    /* Registration of SEH error handler __mingw_SEH_signal_dispatcher used for
-     * delivering SEH exceptions to registered CRT signal handlers. */
+  /* Registration of SEH error handler __mingw_SEH_signal_dispatcher used for
+   * delivering SEH exceptions to registered CRT signal handlers. */
 #if defined(__i386__)
-    EXCEPTION_REGISTRATION_RECORD exception_record = {
-      .Next = (EXCEPTION_REGISTRATION_RECORD *)__readfsdword (0),
-      .Handler = (PEXCEPTION_ROUTINE)(INT_PTR)__mingw_SEH_signal_dispatcher,
-    };
-    /* dynamically register SEH error handler; it is active until manually unregistered */
-    __writefsdword (0, (DWORD)&exception_record);
+  EXCEPTION_REGISTRATION_RECORD exception_record = {
+    .Next = (EXCEPTION_REGISTRATION_RECORD*)__readfsdword(0),
+    .Handler = (PEXCEPTION_ROUTINE)(INT_PTR)__mingw_SEH_signal_dispatcher,
+  };
+  /* dynamically register SEH error handler; it is active until manually unregistered */
+  __writefsdword (0, (DWORD)&exception_record);
 #elif defined(SEH_INLINE_ASM)
-    /* statically register SEH error handler; it is active only in the current function */
-    asm volatile (".seh_handler %c0, " ASM_SEH_EXCEPT :: "i" (__mingw_SEH_signal_dispatcher));
+  /* statically register SEH error handler; it is active only in the current function */
+  asm volatile(".seh_handler %c0, " ASM_SEH_EXCEPT :: "i" (__mingw_SEH_signal_dispatcher));
 #endif
 
-    int argc;
-    _TCHAR **argv;
-    _TCHAR **envp;
-    _startupinfo startinfo;
-    int ret = 0;
+  int argc;
+  _TCHAR** argv;
+  _TCHAR** envp;
+  _startupinfo startinfo;
+  int ret = 0;
 
-	/* Before the UCRT stderr could be opened in full buffering
-	 * mode, for example when output goes to a pipe.
-	 *
-	 * The C standard disallows full buffering on stderr. Note
-	 * that line buffering is the same as full buffering in the
-	 * Windows CRT, so we have to disable buffering altogether.
-	 */
-	setvbuf (stderr, NULL, _IONBF, 0);
+  /* Before the UCRT stderr could be opened in full buffering
+   * mode, for example when output goes to a pipe.
+   *
+   * The C standard disallows full buffering on stderr. Note
+   * that line buffering is the same as full buffering in the
+   * Windows CRT, so we have to disable buffering altogether.
+   */
+  setvbuf(stderr, NULL, _IONBF, 0);
 
-	/* Schedule execution of all callbacks which have to be called
-	 * after all atexit handlers were called. The first registered
-	 * atexit handler is called as the last one.
-	 */
-	if (atexit (last_atexit_handler) != 0)
-	  _amsg_exit (24); /* _RT_ONEXIT */
+  /* Schedule execution of all callbacks which have to be called
+   * after all atexit handlers were called. The first registered
+   * atexit handler is called as the last one.
+   */
+  if (atexit(last_atexit_handler) != 0)
+    _amsg_exit(24); /* _RT_ONEXIT */
 
-	_pei386_runtime_relocator ();
-	_set_invalid_parameter_handler (__mingw_invalidParameterHandler);
-	_fpreset ();
+  _pei386_runtime_relocator();
+  _set_invalid_parameter_handler(__mingw_invalidParameterHandler);
+  _fpreset();
 
-	_set_app_type (app_type);
+  _set_app_type(app_type);
 
-	*__p__fmode () = _fmode;
-	*__p__commode () = _commode;
+  *__p__fmode() = _fmode;
+  *__p__commode() = _commode;
 
 #ifdef _UNICODE
-	ret = _wsetargv ();
+  ret = _wsetargv();
 #else
-	ret = _setargv ();
+  ret = _setargv();
 #endif
-	if (ret < 0)
-	  _amsg_exit (8); /* _RT_SPACEARG */
+  if (ret < 0)
+    _amsg_exit(8); /* _RT_SPACEARG */
 
-	if (!__defaultmatherr)
-	  __setusermatherr (_matherr);
+  if (!__defaultmatherr)
+    __setusermatherr(_matherr);
 
-	if (__globallocalestatus == -1)
-	  _configthreadlocale (-1);
+  if (__globallocalestatus == -1)
+    _configthreadlocale(-1);
 
-	if (_initterm_e (__xi_a, __xi_z) != 0)
-	  _amsg_exit (10); /* _RT_ABORT */
+  if (_initterm_e(__xi_a, __xi_z) != 0)
+    _amsg_exit(10); /* _RT_ABORT */
 
-	startinfo.newmode = _newmode;
+  startinfo.newmode = _newmode;
 #ifdef _UNICODE
-	ret = __wgetmainargs (&argc, &argv, &envp, _dowildcard, &startinfo);
+  ret = __wgetmainargs(&argc, &argv, &envp, _dowildcard, &startinfo);
 #else
-	ret = __getmainargs (&argc, &argv, &envp, _dowildcard, &startinfo);
+  ret = __getmainargs(&argc, &argv, &envp, _dowildcard, &startinfo);
 #endif
-	if (ret < 0)
-	  _amsg_exit (8); /* _RT_SPACEARG */
+  if (ret < 0)
+    _amsg_exit(8); /* _RT_SPACEARG */
 
-	ret = duplicate_ppstrings (argc, &argv);
-	if (ret != 0)
-	  _amsg_exit (8); /* _RT_SPACEARG */
+  ret = duplicate_ppstrings(argc, &argv);
+  if (ret != 0)
+    _amsg_exit(8); /* _RT_SPACEARG */
 
-	SetUnhandledExceptionFilter (cpp_unhandled_exception_filter);
-	_initterm (__xc_a, __xc_z);
-	__main (); /* C++ initialization. */
+  SetUnhandledExceptionFilter(cpp_unhandled_exception_filter);
+  _initterm(__xc_a, __xc_z);
+  __main(); /* C++ initialization. */
 
-    if (__dyn_tls_init_callback != NULL)
-      __dyn_tls_init_callback (NULL, DLL_THREAD_ATTACH, NULL);
+  if (__dyn_tls_init_callback != NULL)
+    __dyn_tls_init_callback(NULL, DLL_THREAD_ATTACH, NULL);
 
-    if (__mingw_register_thread_local_exe_atexit_callback_ptr != NULL)
-      __mingw_register_thread_local_exe_atexit_callback_ptr ();
+  if (__mingw_register_thread_local_exe_atexit_callback_ptr != NULL)
+    __mingw_register_thread_local_exe_atexit_callback_ptr();
 
 #ifdef _UNICODE
-    __winitenv = envp;
+  __winitenv = envp;
 #else
-    __initenv = envp;
+  __initenv = envp;
 #endif
-    ret = _tmain (argc, argv, envp);
-    exit (ret);
+  ret = _tmain(argc, argv, envp);
+  exit(ret);
 /* No longer reached, kept for documentation purpose. */
 #if 0 /* defined(__i386__) */
   __writefsdword (0, (DWORD)exception_record.Next); /* dynamically unregister SEH error handler */
 #endif
 }
 
-static int duplicate_ppstrings (int ac, _TCHAR ***av)
+static int duplicate_ppstrings(int ac, _TCHAR*** av)
 {
-	_TCHAR **avl;
-	int i;
-	_TCHAR **n = (_TCHAR **) malloc (sizeof (_TCHAR *) * (ac + 1));
-	if (!n) return 1;
+  _TCHAR** avl;
+  int i;
+  _TCHAR** n = (_TCHAR**)malloc(sizeof(_TCHAR*) * (ac + 1));
+  if (!n) return 1;
 
-	avl=*av;
-	for (i=0; i < ac; i++)
-	  {
-		size_t l = sizeof (_TCHAR) * (_tcslen (avl[i]) + 1);
-		n[i] = (_TCHAR *) malloc (l);
-		if (!n[i]) return 1;
-		memcpy (n[i], avl[i], l);
-	  }
-	n[i] = NULL;
-	*av = n;
-	return 0;
+  avl = *av;
+  for (i = 0; i < ac; i++)
+    {
+      size_t l = sizeof(_TCHAR) * (_tcslen(avl[i]) + 1);
+      n[i] = (_TCHAR*)malloc(l);
+      if (!n[i]) return 1;
+      memcpy(n[i], avl[i], l);
+    }
+  n[i] = NULL;
+  *av = n;
+  return 0;
 }
 
-int __cdecl atexit (_PVFV func)
+int __cdecl atexit(_PVFV func)
 {
-    /*
-     * msvcrt def file renames the real atexit() function to _crt_atexit().
-     * UCRT provides atexit() function only under name _crt_atexit().
-     * So redirect call to _crt_atexit() function.
-     */
-    return _crt_atexit(func);
+  /*
+   * msvcrt def file renames the real atexit() function to _crt_atexit().
+   * UCRT provides atexit() function only under name _crt_atexit().
+   * So redirect call to _crt_atexit() function.
+   */
+  return _crt_atexit(func);
 }
 
 const char __mingw_module_is_dll = 0;
