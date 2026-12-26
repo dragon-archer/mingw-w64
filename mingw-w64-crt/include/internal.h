@@ -35,6 +35,8 @@ extern "C" {
 
   _CRTIMP void __cdecl __set_app_type (int);
 
+  void __cdecl __mingw_init_stderr(void);
+
   typedef LONG NTSTATUS;
 
 #if defined(__SSE__)

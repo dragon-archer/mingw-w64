@@ -199,6 +199,7 @@ src_msvcrt_common=\
   stdio/_putc_nolock.c \
   stdio/_putwc_nolock.c \
   stdio/_strtof_l.c \
+  stdio/msvcrt_init_stderr.c \
   stdio/_wcstof_l.c \
   stdio/acrt_iob_func.c \
   stdio/fstat32i64.c \
@@ -475,6 +476,7 @@ src_ucrtbase=\
   stdio/ucrt__snprintf.c \
   stdio/ucrt__snscanf.c \
   stdio/ucrt__snwprintf.c \
+  stdio/ucrt_init_stderr.c \
   stdio/ucrt__swprintf.c \
   stdio/ucrt__vscprintf.c \
   stdio/ucrt__vscwprintf.c \
