@@ -182,14 +182,13 @@ __tmainCRTStartup (void)
   _startupinfo startinfo;
   int ret = 0;
 
-  /* Before the UCRT stderr could be opened in full buffering
-   * mode, for example when output goes to a pipe.
+  /* Before the UCRT stderr could be opened in full buffering mode, for example
+   * when output goes to a pipe, which is not allowed by the C standard.
    *
-   * The C standard disallows full buffering on stderr. Note
-   * that line buffering is the same as full buffering in the
-   * Windows CRT, so we have to disable buffering altogether.
+   * OTOH, this can make output very slow, so only do this for pre-UCRT builds.
+   * See stdio/{msvcrt,ucrt}_init_stderr.c for details.
    */
-  setvbuf(stderr, NULL, _IONBF, 0);
+  __mingw_init_stderr();
 
   /* Schedule execution of all callbacks which have to be called
    * after all atexit handlers were called. The first registered
