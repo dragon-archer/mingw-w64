@@ -371,11 +371,13 @@ dnl instead modify `AM_*` equivalents accordingly.
 CRT_DEFINES=
 DEFAULT_WARNINGS=
 LINKER_SUBSYSTEM=
+WINPTHREADS_CFLAGS=
 WINPTHREADS_LIBS=
 
 AC_SUBST([CRT_DEFINES])
 AC_SUBST([DEFAULT_WARNINGS])
 AC_SUBST([LINKER_SUBSYSTEM])
+AC_SUBST([WINPTHREADS_CFLAGS])
 AC_SUBST([WINPTHREADS_LIBS])
 
 AS_IF(
@@ -391,6 +393,12 @@ AS_IF(
     [DEFAULT_WARNINGS='-W3'],
 dnl else
     [DEFAULT_WARNINGS='-Wall']
+)
+
+# The bootstrap libgcc in fakelib lacks the AArch64 outlined atomic helpers.
+AS_IF(
+  [test $msvc = no && test $winpthreads_host = arm64],
+    [WINPTHREADS_CFLAGS='-mno-outline-atomics']
 )
 
 # Figure out how to tell linker to set subsystem version
