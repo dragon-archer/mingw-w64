@@ -131,7 +131,8 @@ jobs:
     steps:
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: ucrt64
+          msystem: MSYS
+          update: true
           install: >-
             unzip
             make
@@ -286,7 +287,7 @@ jobs:
           git config --global core.autocrlf false
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: ucrt64
+          msystem: UCRT64
           update: true
           install: >-
             unzip
@@ -626,7 +627,8 @@ jobs:
     steps:
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: ucrt64
+          msystem: MSYS
+          update: true
           install: >-
             unzip
             make
@@ -735,7 +737,8 @@ jobs:
     steps:
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: ucrt64
+          msystem: MSYS
+          update: true
           install: >-
             unzip
             make
