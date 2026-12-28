@@ -160,12 +160,13 @@ _CRTIMP int __cdecl ___mb_cur_max_func(void);
 #endif
 
 #ifndef _POSIX_
-#if (defined(_ARM_) || defined(__arm__) || defined(_ARM64_) || defined(__aarch64__) || defined(_ARM64EC_) || defined(__arm64ec__)) && !defined(_UCRT)
-  /* The plain msvcrt.dll for arm/aarch64 lacks
-   * _environ/_wenviron, but has these functions instead. */
+#if __MSVCRT_VERSION__ == 0x0600
   _CRTIMP void __cdecl _get_environ(char ***);
   _CRTIMP void __cdecl _get_wenviron(wchar_t ***);
+#endif
 
+#if __MSVCRT_VERSION__ == 0x0600 && (defined(_ARM_) || defined(_ARM64_) || defined(_ARM64EC_))
+  /* On ARM, msvcrt.dll only provides read access to the environment pointers. */
   static __inline char **__get_environ_ptr(void) {
     char **__ptr;
     _get_environ(&__ptr);
@@ -185,7 +186,7 @@ _CRTIMP int __cdecl ___mb_cur_max_func(void);
 #ifndef _wenviron
 #define _wenviron (__get_wenviron_ptr())
 #endif
-#else /* UCRT or non-ARM/ARM64 msvcrt */
+#else
   _CRTIMP char ***__cdecl __p__environ(void);
   _CRTIMP wchar_t ***__cdecl __p__wenviron(void);
 
