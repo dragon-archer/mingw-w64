@@ -25,6 +25,11 @@ int main(void)
 
  mingw_test_init ();
 
+#if !defined(__i386__) && !defined(__SEH__)
+ /* The CRT cannot register its SEH signal dispatcher. */
+ return 77;
+#endif
+
  signal(SIGSEGV, catchSigSegV);
 
  if (!setjmp(buf))
