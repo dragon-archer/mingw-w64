@@ -349,6 +349,17 @@ AC_ARG_ENABLE([tests-unicode],
 AM_CONDITIONAL([ENABLE_TESTS_UNICODE],[test x$enable_tests_unicode = xyes])
 AC_MSG_RESULT([$enable_tests_unicode])
 
+AC_MSG_CHECKING([whether the C++ compiler uses SJLJ exceptions on AArch64])
+AC_LANG_PUSH([C++])
+AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
+#if !defined(__aarch64__) || !defined(__USING_SJLJ_EXCEPTIONS__)
+# error not targeting AArch64 with SJLJ exceptions
+#endif
+]])], [aarch64_sjlj=yes], [aarch64_sjlj=no])
+AC_LANG_POP([C++])
+AC_MSG_RESULT([$aarch64_sjlj])
+AM_CONDITIONAL([AARCH64_SJLJ], [test $aarch64_sjlj = yes])
+
 AC_MSG_CHECKING([whether the compiler supports -fno-auto-import])
 saved_CFLAGS="$CFLAGS"
 CFLAGS="$CFLAGS -fno-auto-import"

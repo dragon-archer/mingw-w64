@@ -282,6 +282,11 @@ t_tls_cpp_LDFLAGS += -static
 t_trycatch_LDFLAGS += -static
 endif
 
+# Without shared libgcc, keep __cxa_throw and the SJLJ handler chain in the same image.
+if AARCH64_SJLJ
+t_trycatch_LDFLAGS += -static-libstdc++
+endif
+
 # Test only for -static -lgcc
 t_global_ctors_LDFLAGS = $(AM_LDFLAGS) -static
 t_global_ctors_LDADD = @TARGET_LIBGCC_FILE_NAME@ $(LDADD)
