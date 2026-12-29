@@ -203,11 +203,10 @@ int main(int argc, char **argv)
 {
   mingw_test_init();
 
-#ifndef TEST_NOUNWIND
+  /* Both variants register SEH handlers to check whether longjmp unwinds. */
 #if !defined(__i386__) && !defined(SEH_INLINE_ASM)
   printf("SKIP: No SEH support\n");
   return 77;
-#endif
 #endif
 
   outer_unwind_called = 0;

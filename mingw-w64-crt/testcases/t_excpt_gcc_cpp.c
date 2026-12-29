@@ -80,6 +80,10 @@ int main()
 
   mingw_test_init ();
 
+#if !defined(__i386__) && !defined(__SEH__)
+  return 77;
+#endif
+
   {
     int tret = test();
     if (tret)
