@@ -47,6 +47,7 @@ double __strtod (const char *s, char **sp)
 
 	k = __strtodg (s, sp, &fpi, &expo, bits);
 	switch(k & STRTOG_Retmask) {
+	  default: /* unused, "fallthrough" to zero initialize to avoid -Wmaybe-uninitialized */
 	  case STRTOG_NoNumber:
 	  case STRTOG_Zero:
 		u.L[0] = u.L[1] = 0;
