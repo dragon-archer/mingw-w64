@@ -40,7 +40,8 @@ libwinpthread_la_LDFLAGS  = $(AM_LDFLAGS) -no-undefined -version-info 1:0:0
 libwinpthread_la_LIBADD   = $(WINPTHREADS_LIBS)
 
 if !MSVC
-libwinpthread_la_LDFLAGS += -L$(builddir)/fakelib -Wc,-no-pthread
+# Keep the bootstrap library path out of libwinpthread.la's dependency_libs.
+libwinpthread_la_LDFLAGS += -Wc,-L$(builddir)/fakelib -Wc,-no-pthread
 EXTRA_libwinpthread_la_DEPENDENCIES = fakelib/libgcc.a  fakelib/libgcc_eh.a  fakelib/libgcc_s.a
 
 # Break circular dep on bootstrap
