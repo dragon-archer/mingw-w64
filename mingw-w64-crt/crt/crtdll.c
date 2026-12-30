@@ -59,7 +59,7 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 	  && !__mingw_cxa_tls_callback_ptr(hDllHandle, dwReason, lpreserved))
 	goto cleanup_mingwthr;
       if (_initterm_e(__xi_a, __xi_z) != 0)
-	goto cleanup_cxa_tls;
+	goto cleanup_c_initializers;
       _initterm(__xc_a, __xc_z);
       __mingw_dll_do_global_ctors();
       if (__dyn_tls_init_callback != NULL)
@@ -91,9 +91,14 @@ WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
     }
   return TRUE;
 
-cleanup_cxa_tls:
+cleanup_c_initializers:
   if (__mingw_cxa_tls_callback_ptr != NULL)
     __mingw_cxa_tls_callback_ptr(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+  if (__mingw_dll_atexit_table_func_ptr != NULL)
+    __mingw_dll_atexit_table_func_ptr(1 /*execute*/);
+  /* Earlier XI callbacks may have acquired resources (e.g. winpthreads TLS).
+     XP callbacks must tolerate partial C initialization.  */
+  _initterm(__xp_a, __xp_z);
 cleanup_mingwthr:
   if (__w64_mingwthr_callback_ptr != NULL)
     __w64_mingwthr_callback_ptr(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
