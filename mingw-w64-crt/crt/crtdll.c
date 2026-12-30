@@ -43,6 +43,8 @@ const int __mingw_cxa_tls_callback_caller_provider = 1; /* crtdll.c calls __ming
 extern int (__cdecl *const __mingw_dll_atexit_table_func_ptr)(int);
 __MINGW_TENTATIVE_DEF(__mingw_dll_atexit_table_func_ptr);
 
+__MINGW_TENTATIVE_DEF(_pRawDllMain);
+
 static int __crt_initialized = 0;
 
 WINBOOL WINAPI _CRT_INIT (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
@@ -123,6 +125,14 @@ DllMainCRTStartup (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
 
   if (dwReason == DLL_PROCESS_ATTACH || dwReason == DLL_THREAD_ATTACH)
     {
+      if (_pRawDllMain != NULL)
+	{
+	  /* Custom entry points still need the relocation in _CRT_INIT.  */
+	  if (dwReason == DLL_PROCESS_ATTACH)
+	    _pei386_runtime_relocator();
+	  if (!_pRawDllMain(hDllHandle, dwReason, lpreserved))
+	    return FALSE;
+	}
       retcode = _CRT_INIT(hDllHandle, dwReason, lpreserved);
       if (!retcode)
 	return retcode;
@@ -132,10 +142,14 @@ DllMainCRTStartup (HANDLE hDllHandle, DWORD dwReason, LPVOID lpreserved)
     {
       DllMain(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
       _CRT_INIT(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
+      if (_pRawDllMain != NULL)
+	_pRawDllMain(hDllHandle, DLL_PROCESS_DETACH, lpreserved);
     }
   if (dwReason == DLL_PROCESS_DETACH || dwReason == DLL_THREAD_DETACH)
     {
       retcode = _CRT_INIT(hDllHandle, dwReason, lpreserved);
+      if (retcode && _pRawDllMain != NULL)
+	retcode = _pRawDllMain(hDllHandle, dwReason, lpreserved);
     }
   return retcode;
 }
