@@ -4,10 +4,6 @@ AM_CFLAGS   = @DEFAULT_WARNINGS@
 AM_LDFLAGS  = @LINKER_SUBSYSTEM@ -L$(top_builddir)
 LDADD       = $(top_builddir)/libwinpthread.la
 
-if !MSVC
-AM_LDFLAGS += -L$(top_builddir)/fakelib
-endif
-
 check_LIBRARIES = \
 	libbenchlib.a
 
