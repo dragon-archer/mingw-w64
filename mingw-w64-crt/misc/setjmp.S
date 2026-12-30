@@ -39,6 +39,7 @@
         .set    __MINGW_USYMBOL(__MINGW_IMP_SYMBOL(__intrinsic_setjmpex)), __MINGW_USYMBOL(__MINGW_IMP_SYMBOL(_setjmpex))
         .globl  __MINGW_USYMBOL(__MINGW_IMP_SYMBOL(_setjmpex))
 .data
+        .balign __SIZEOF_POINTER__
 __MINGW_USYMBOL(__MINGW_IMP_SYMBOL(_setjmpex)):
 #ifdef _WIN64
         .quad   __MINGW_USYMBOL(_setjmpex)
