@@ -337,6 +337,9 @@ jobs:
         arch:
           - i686
           - x86_64
+          - aarch64
+        exclude:
+          - { arch: aarch64, crt: msvcrt }
     steps:
       - name: Download dependencies
         run: |
@@ -375,6 +378,10 @@ jobs:
         run: |
           tar -Jxf /opt/gnu/gcc-*.tar.xz
           cd gcc-*
+          # AArch64 MinGW includes t-crtfm but omits crtfastmath.o from EXTRA_PARTS.
+          if [ "${{matrix.arch}}" = aarch64 ]; then
+            echo 'EXTRA_PARTS += crtfastmath.o' >> libgcc/config/aarch64/t-mingw
+          fi
           mkdir build
           cd build
           ../configure \
@@ -382,7 +389,8 @@ jobs:
               --target=${{matrix.arch}}-w64-mingw32 \
               --enable-languages=c,c++ \
               --disable-multilib \
-              --enable-threads=posix
+              --enable-threads=posix \
+              ${{ startsWith(matrix.arch, 'a') && '--disable-werror' || '' }}
           make -j$(nproc) all-gcc
           make install-strip-gcc
       - name: Check out the mingw-w64 version to be tested
@@ -409,8 +417,8 @@ jobs:
               --prefix=$PREFIX \
               --host=${{matrix.arch}}-w64-mingw32 \
               --with-default-msvcrt=${{matrix.crt}} \
-              ${{ matrix.arch == 'i686' && '--enable-lib32 --disable-lib64' || '--disable-lib32 --enable-lib64' }} \
-              CPPFLAGS="-Werror"
+              ${{ (startsWith(matrix.arch, 'a') && '--disable-lib32 --disable-lib64') || (matrix.arch == 'x86_64' && '--disable-lib32') || '--disable-lib64' }} \
+              CPPFLAGS="${{ !startsWith(matrix.arch, 'a') && '-Werror' || '' }}"
           make -j$(nproc)
           make install
           cd ../../mingw-w64-libraries/winpthreads
@@ -420,7 +428,7 @@ jobs:
           ../configure \
               --prefix=$PREFIX \
               --host=${{matrix.arch}}-w64-mingw32 \
-              CPPFLAGS="-Werror"
+              CPPFLAGS="${{ !startsWith(matrix.arch, 'a') && '-Werror' || '' }}"
           make -j$(nproc)
           make install
       - name: Build the GCC runtimes
@@ -453,6 +461,9 @@ jobs:
         arch:
           - i686
           - x86_64
+          - aarch64
+        exclude:
+          - { arch: aarch64, crt: msvcrt }
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -540,7 +551,8 @@ jobs:
               --enable-threads=posix \
               --with-gmp=$(pwd)/../../prefix \
               --with-native-system-header-dir=/opt/gcc-mingw/${{matrix.arch}}-w64-mingw32/include \
-              --disable-bootstrap
+              --disable-bootstrap \
+              ${{ matrix.arch == 'aarch64' && 'LDFLAGS=-Wl,--dynamicbase,--nxcompat,--high-entropy-va' || '' }}
           make -j$(nproc) all-gcc
           make install-strip-gcc
       - name: Transplant the mingw-w64 installation from the cross compiler to the native one
@@ -570,7 +582,6 @@ jobs:
 
   test-gcc:
     needs: [gcc-cross]
-    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
@@ -580,6 +591,10 @@ jobs:
         arch:
           - i686
           - x86_64
+          - aarch64
+        exclude:
+          - { arch: aarch64, crt: msvcrt }
+    runs-on: ${{startsWith(matrix.arch, 'a') && 'windows-11-arm' || 'windows-latest'}}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -603,7 +618,8 @@ jobs:
           ./crt-test.exe
           g++ test/hello-cpp.cpp -o hello-cpp.exe
           ./hello-cpp.exe
-          g++ test/hello-exception.cpp -o hello-exception.exe
+          # Without shared libgcc, the executable and libstdc++ DLL have separate SJLJ chains.
+          g++ ${{ matrix.arch == 'aarch64' && '-static-libstdc++' || '' }} test/hello-exception.cpp -o hello-exception.exe
           ./hello-exception.exe
 
   testcases-clang:
@@ -719,7 +735,6 @@ jobs:
           make -j$(nproc) check -k -O --no-print-directory || { cat tests/test-suite.log; exit 1; }
 
   testcases-gcc:
-    runs-on: windows-latest
     needs: [gcc-cross]
     defaults:
       run:
@@ -734,6 +749,10 @@ jobs:
         arch:
           - i686
           - x86_64
+          - aarch64
+        exclude:
+          - { arch: aarch64, crt: msvcrt }
+    runs-on: ${{startsWith(matrix.arch, 'a') && 'windows-11-arm' || 'windows-latest'}}
     steps:
       - uses: msys2/setup-msys2@v2
         with:
@@ -776,8 +795,8 @@ jobs:
               --host=${{matrix.arch}}-w64-mingw32 \
               --with-default-msvcrt=${{matrix.crt}} \
               --enable-silent-rules \
-              ${{ matrix.arch == 'x86_64' && '--disable-lib32' || '--disable-lib64' }} \
-              CPPFLAGS="-Werror"
+              ${{ (startsWith(matrix.arch, 'a') && '--disable-lib32 --disable-lib64') || (matrix.arch == 'x86_64' && '--disable-lib32') || '--disable-lib64' }} \
+              CPPFLAGS="${{ !startsWith(matrix.arch, 'a') && '-Werror' || '' }}"
           make -j$(nproc)
           make -j$(nproc) install
           make -j$(nproc) check -k -O --no-print-directory TESTS=
@@ -824,7 +843,7 @@ jobs:
               --prefix=/gcc-mingw/${{matrix.arch}}-w64-mingw32 \
               --host=${{matrix.arch}}-w64-mingw32 \
               --enable-silent-rules \
-              CPPFLAGS="-Werror"
+              CPPFLAGS="${{ !startsWith(matrix.arch, 'a') && '-Werror' || '' }}"
           make -j$(nproc)
           make -j$(nproc) check -k -O --no-print-directory TESTS=
           make -j$(nproc) check -k -O --no-print-directory || { cat tests/test-suite.log; exit 1; }
