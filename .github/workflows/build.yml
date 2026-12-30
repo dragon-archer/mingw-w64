@@ -346,7 +346,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /opt/gnu
-          key: binutils-2.47-gcc-16.2.0
+          key: binutils-2.47.6b2840be4ec-gcc-17-20261227
       - name: Download tarballs
         if: steps.cache-gnu.outputs.cache-hit != 'true'
         run: |
@@ -355,8 +355,8 @@ jobs:
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/gmp/gmp-6.3.0.tar.xz
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/mpfr/mpfr-4.2.2.tar.xz
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/mpc/mpc-1.4.1.tar.xz
-          curl -LO https://mirrors.ocf.berkeley.edu/gnu/binutils/binutils-2.47.tar.xz
-          curl -LO https://mirrors.ocf.berkeley.edu/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz
+          curl -LO https://snapshots.sourceware.org/binutils/trunk/2026-12-27_00-17_1798330621/src/binutils-with-gold-2.47.50-6b2840be4ec.tar.xz
+          curl -LO https://gcc.gnu.org/pub/gcc/snapshots/17-20261227/gcc-17-20261227.tar.xz
       - name: Build binutils
         run: |
           tar -Jxf /opt/gnu/binutils-*.tar.xz
@@ -468,7 +468,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /opt/gnu
-          key: binutils-2.47-gcc-16.2.0
+          key: binutils-2.47.6b2840be4ec-gcc-17-20261227
       - name: Download tarballs
         if: steps.cache-gnu.outputs.cache-hit != 'true'
         run: |
@@ -477,8 +477,8 @@ jobs:
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/gmp/gmp-6.3.0.tar.xz
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/mpfr/mpfr-4.2.2.tar.xz
           curl -LO https://mirrors.ocf.berkeley.edu/gnu/mpc/mpc-1.4.1.tar.xz
-          curl -LO https://mirrors.ocf.berkeley.edu/gnu/binutils/binutils-2.47.tar.xz
-          curl -LO https://mirrors.ocf.berkeley.edu/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz
+          curl -LO https://snapshots.sourceware.org/binutils/trunk/2026-12-27_00-17_1798330621/src/binutils-with-gold-2.47.50-6b2840be4ec.tar.xz
+          curl -LO https://gcc.gnu.org/pub/gcc/snapshots/17-20261227/gcc-17-20261227.tar.xz
       - name: Build dependencies
         run: |
           PREFIX=$(pwd)/prefix
