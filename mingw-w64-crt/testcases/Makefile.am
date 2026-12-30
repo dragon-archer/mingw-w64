@@ -24,6 +24,11 @@ libcrtxp.dll: libcrtxp.o
 	$(LINK) -shared -o $@ $^
 t_crtxp_callback_order.exe: libcrtxp.dll
 
+# Used by t_dll_startup
+libdllstartup.dll: libdllstartup.o
+	$(LINK) -shared -o $@ $^
+t_dll_startup.exe: libdllstartup.dll
+
 # Used by t_safe_flush
 libprocdetach.dll: libprocdetach.o
 	$(LINK) -shared libprocdetach.o -o libprocdetach.dll
@@ -112,6 +117,7 @@ testcase_progs = \
   t_cpp_dtor_atexit_order \
   t_crtxp_callback_order \
   t_ctype \
+  t_dll_startup \
   t_excpt_gcc_cpp \
   t_excpt_int_divzero \
   t_excpt_int_divzero_thrd \
@@ -359,6 +365,7 @@ XFAIL_TESTS = \
 include complex/Makefile.am
 
 EXTRA_DIST = \
+  libdllstartup.c \
   t_inttostr-common.c \
   t_str10toint-common.c \
   t_snprintf_tmpl.h \
@@ -368,6 +375,7 @@ EXTRA_DIST = \
 
 CLEANFILES = \
   libcrtxp.dll \
+  libdllstartup.dll \
   libglbctors.dll \
   libnoatexit.dll \
   libnontls.dll \
