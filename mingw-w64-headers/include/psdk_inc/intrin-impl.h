@@ -799,7 +799,7 @@ __MINGW_EXTENSION __int64 _InterlockedExchange64(__int64 volatile *Target, __int
 #if !__has_builtin(_InterlockedExchange64)
 __MINGW_EXTENSION __INTRINSICS_USEINLINE 
 __int64 _InterlockedExchange64(__int64 volatile *Target, __int64 Value) {
-    return __sync_lock_test_and_set(Target, Value);
+    return __atomic_exchange_n(Target, Value, __ATOMIC_SEQ_CST);
 }
 #endif
 #define __INTRINSIC_DEFINED__InterlockedExchange64
@@ -1358,7 +1358,7 @@ __MINGW_EXTENSION __int64 _InterlockedExchange64(__int64 volatile *Target, __int
 #if !__has_builtin(_InterlockedExchange64)
 __MINGW_EXTENSION __INTRINSICS_USEINLINE 
 __int64 _InterlockedExchange64(__int64 volatile *Target, __int64 Value) {
-    return __sync_lock_test_and_set(Target, Value);
+    return __atomic_exchange_n(Target, Value, __ATOMIC_SEQ_CST);
 }
 #endif
 #define __INTRINSIC_DEFINED__InterlockedExchange64
@@ -1782,7 +1782,7 @@ __LONG32 _InterlockedExchange(__LONG32 volatile *Target, __LONG32 Value) {
 #if defined(__i386__) && !defined(__GCC_HAVE_SYNC_COMPARE_AND_SWAP_4)
     return __mingw_k32_InterlockedExchange(Target, Value);
 #else
-    return __sync_lock_test_and_set(Target, Value);
+    return __atomic_exchange_n(Target, Value, __ATOMIC_SEQ_CST);
 #endif
 }
 #endif
@@ -1828,7 +1828,7 @@ void *_InterlockedExchangePointer(void *volatile *Target,void *Value) {
         (__LONG32 volatile *)Target,
         (__LONG32)(long)Value);
 #else
-    return __sync_lock_test_and_set(Target, Value);
+    return __atomic_exchange_n(Target, Value, __ATOMIC_SEQ_CST);
 #endif
 }
 #endif
