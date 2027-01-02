@@ -1,0 +1,68 @@
+From 0cf70fe23eafb31e2e08d13882d95cc14c240967 Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Wed, 30 Dec 2026 00:25:26 +0800
+Subject: [PATCH v3] mingw: Keep ASLR enabled for -no-pie on AArch64
+
+Windows on AArch64 requires ASLR.  Translating -no-pie to
+--disable-dynamicbase produces executables that the Windows loader
+rejects.  This affects GCC itself, since the build passes -no-pie when
+linking host executables by default.
+
+When linking an executable for AArch64 MinGW, emit a note explaining why
+-no-pie cannot disable ASLR and omit --disable-dynamicbase.
+
+Ref: https://learn.microsoft.com/en-us/cpp/build/reference/dynamicbase-use-address-space-layout-randomization
+
+"Because ASLR can't be disabled on ARM, ARM64, or ARM64EC architectures,
+/DYNAMICBASE:NO isn't supported for these targets."
+
+gcc/ChangeLog:
+
+	* config/mingw/mingw32.h (LINK_SPEC_DISABLE_DYNAMICBASE): Emit a
+	note instead of passing --disable-dynamicbase on AArch64.
+
+gcc/testsuite/ChangeLog:
+
+	* gcc.target/aarch64/mingw/no-pie.c: New test.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ gcc/config/mingw/mingw32.h                      | 5 ++++-
+ gcc/testsuite/gcc.target/aarch64/mingw/no-pie.c | 9 +++++++++
+ 2 files changed, 13 insertions(+), 1 deletion(-)
+ create mode 100644 gcc/testsuite/gcc.target/aarch64/mingw/no-pie.c
+
+diff --git a/gcc/config/mingw/mingw32.h b/gcc/config/mingw/mingw32.h
+index f6a212ad7c9..8d24f8a7c36 100644
+--- a/gcc/config/mingw/mingw32.h
++++ b/gcc/config/mingw/mingw32.h
+@@ -171,7 +171,10 @@ along with GCC; see the file COPYING3.  If not see
+   "%{!shared:%{!mdll:%{!m64:--large-address-aware}}}"
+ #endif
+ 
+-#if HAVE_LD_PE_DISABLE_DYNAMICBASE
++#ifdef TARGET_AARCH64_MS_ABI
++# define LINK_SPEC_DISABLE_DYNAMICBASE \
++  "%{!shared:%{!mdll:%{no-pie:%n'-no-pie' cannot disable ASLR: the Microsoft ABI requires it on AArch64}}}"
++#elif HAVE_LD_PE_DISABLE_DYNAMICBASE
+ # define LINK_SPEC_DISABLE_DYNAMICBASE \
+   "%{!shared:%{!mdll:%{no-pie:--disable-dynamicbase}}}"
+ #else
+diff --git a/gcc/testsuite/gcc.target/aarch64/mingw/no-pie.c b/gcc/testsuite/gcc.target/aarch64/mingw/no-pie.c
+new file mode 100644
+index 00000000000..e913be1e572
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/aarch64/mingw/no-pie.c
+@@ -0,0 +1,9 @@
++/* { dg-do link } */
++/* { dg-options "-no-pie" } */
++/* { dg-note "'-no-pie' cannot disable ASLR" "" { target *-*-* } 0 } */
++
++int
++main (void)
++{
++  return 0;
++}
+-- 
+2.56.1.windows.2
+

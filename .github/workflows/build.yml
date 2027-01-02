@@ -374,12 +374,17 @@ jobs:
           make -j$(nproc)
           make install-strip
           echo $(pwd)/../../prefix/bin >> $GITHUB_PATH
+      - name: Check out the mingw-w64 version to be tested
+        uses: actions/checkout@v6
+        with:
+          path: mingw-w64
       - name: Build the base GCC
         run: |
           tar -Jxf /opt/gnu/gcc-*.tar.xz
           cd gcc-*
-          # AArch64 MinGW includes t-crtfm but omits crtfastmath.o from EXTRA_PARTS.
           if [ "${{matrix.arch}}" = aarch64 ]; then
+            patch -p1 < ../mingw-w64/.github/0001-mingw-Keep-ASLR-enabled-for-no-pie-on-AArch64.patch
+            # AArch64 MinGW includes t-crtfm but omits crtfastmath.o from EXTRA_PARTS.
             echo 'EXTRA_PARTS += crtfastmath.o' >> libgcc/config/aarch64/t-mingw
           fi
           mkdir build
@@ -393,10 +398,6 @@ jobs:
               ${{ startsWith(matrix.arch, 'a') && '--disable-werror' || '' }}
           make -j$(nproc) all-gcc
           make install-strip-gcc
-      - name: Check out the mingw-w64 version to be tested
-        uses: actions/checkout@v6
-        with:
-          path: mingw-w64
       - name: Build the mingw-w64 runtime
         run: |
           PREFIX=$(pwd)/prefix/${{matrix.arch}}-w64-mingw32
@@ -536,10 +537,19 @@ jobs:
           make -j$(nproc)
           make install-strip
           echo $(pwd)/../../prefix/bin >> $GITHUB_PATH
+      - name: Check out the GCC patch
+        if: matrix.arch == 'aarch64'
+        uses: actions/checkout@v6
+        with:
+          path: mingw-w64
+          sparse-checkout: .github
       - name: Build GCC
         run: |
           tar -Jxf /opt/gnu/gcc-*.tar.xz
           cd gcc-*
+          if [ "${{matrix.arch}}" = aarch64 ]; then
+            patch -p1 < ../mingw-w64/.github/0001-mingw-Keep-ASLR-enabled-for-no-pie-on-AArch64.patch
+          fi
           mkdir build
           cd build
           ../configure \
@@ -551,8 +561,7 @@ jobs:
               --enable-threads=posix \
               --with-gmp=$(pwd)/../../prefix \
               --with-native-system-header-dir=/opt/gcc-mingw/${{matrix.arch}}-w64-mingw32/include \
-              --disable-bootstrap \
-              ${{ matrix.arch == 'aarch64' && 'LDFLAGS=-Wl,--dynamicbase,--nxcompat,--high-entropy-va' || '' }}
+              --disable-bootstrap
           make -j$(nproc) all-gcc
           make install-strip-gcc
       - name: Transplant the mingw-w64 installation from the cross compiler to the native one
@@ -612,7 +621,8 @@ jobs:
           ref: 20261215
       - name: Run tests
         run: |
-          gcc test/hello.c -o hello.exe
+          # Test that it successfully triggered the note
+          gcc ${{ matrix.arch == 'aarch64' && '-no-pie' || '' }} test/hello.c -o hello.exe
           ./hello.exe
           gcc test/crt-test.c -o crt-test.exe
           ./crt-test.exe
